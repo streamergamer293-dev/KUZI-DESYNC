@@ -1,0 +1,220 @@
+local Players = game:GetService('Players')
+local UserInputService = game:GetService('UserInputService')
+local TweenService = game:GetService('TweenService')
+local RunService = game:GetService('RunService')
+local CoreGui = game:GetService('CoreGui')
+local LocalPlayer = Players.LocalPlayer
+
+local screengui = Instance.new("ScreenGui")
+screengui.Name = "FaykGui"
+screengui.ResetOnSpawn = false
+screengui.IgnoreGuiInset = true
+screengui.Parent = CoreGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 160, 0, 175)
+frame.Position = UDim2.new(0.5, -80, 0.5, -87)
+frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Parent = screengui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = frame
+
+local frameStroke = Instance.new("UIStroke")
+frameStroke.Color = Color3.fromRGB(255, 255, 255)
+frameStroke.Thickness = 1.5
+frameStroke.Transparency = 0.35
+frameStroke.Parent = frame
+
+local frameGradient = Instance.new("UIGradient")
+frameGradient.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+frameGradient.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.45, 0),
+    NumberSequenceKeypoint.new(0.55, 0),
+    NumberSequenceKeypoint.new(1, 1)
+})
+frameGradient.Parent = frame
+
+TweenService:Create(frameStroke, TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+    Transparency = 0.1,
+    Thickness = 2.2
+}):Play()
+
+RunService.Heartbeat:Connect(function(dt)
+    frameGradient.Rotation = (frameGradient.Rotation + 160 * dt) % 360
+end)
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.Position = UDim2.new(0, 0, 0, 2)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "KUZI DESYNC"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.Font = Enum.Font.GothamBlack
+titleLabel.TextSize = 18
+titleLabel.Parent = frame
+
+local function makeButton(text, yPos)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.88, 0, 0, 34)
+    btn.Position = UDim2.new(0.06, 0, 0, yPos)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBlack
+    btn.TextSize = 16
+    btn.Text = text
+    btn.Parent = frame
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = btn
+
+    return btn
+end
+
+local btnDesync = makeButton("DESYNC", 38)
+local btnUnwalk = makeButton("UNWALK", 82)
+local btnReset  = makeButton("RESET", 126)
+
+local dragging = false
+local dragStart, startPos
+
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 110, 0, 36)
+toggleBtn.Position = UDim2.new(0, 20, 0.5, -18)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Font = Enum.Font.GothamBlack
+toggleBtn.TextSize = 14
+toggleBtn.Text = "CLOSE"
+toggleBtn.Parent = screengui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 10)
+toggleCorner.Parent = toggleBtn
+
+local isOpen = true
+
+local function toggleUI()
+    isOpen = not isOpen
+
+    if isOpen then
+        frame.Visible = true
+        TweenService:Create(frame, TweenInfo.new(0.25), {
+            Size = UDim2.new(0, 160, 0, 175)
+        }):Play()
+        toggleBtn.Text = "CLOSE"
+    else
+        TweenService:Create(frame, TweenInfo.new(0.25), {
+            Size = UDim2.new(0, 160, 0, 0)
+        }):Play()
+        task.wait(0.25)
+        frame.Visible = false
+        toggleBtn.Text = "OPEN"
+    end
+end
+
+toggleBtn.Activated:Connect(toggleUI)
+
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if not gpe and input.KeyCode == Enum.KeyCode.RightShift then
+        toggleUI()
+    end
+end)
+
+local draggingBtn = false
+local dragStartBtn, startPosBtn
+
+toggleBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingBtn = true
+        dragStartBtn = input.Position
+        startPosBtn = toggleBtn.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingBtn and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStartBtn
+        toggleBtn.Position = UDim2.new(
+            startPosBtn.X.Scale, startPosBtn.X.Offset + delta.X,
+            startPosBtn.Y.Scale, startPosBtn.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingBtn = false
+    end
+end)
+
+btnDesync.Activated:Connect(function()
+    btnDesync.Text = "ERROR"
+    btnDesync.BackgroundColor3 = Color3.fromRGB(170, 50, 50)
+    task.wait(1)
+    btnDesync.Text = "DESYNC"
+    btnDesync.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+end)
+
+btnUnwalk.Activated:Connect(function()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+    if animator then
+        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+            track:Stop()
+        end
+        btnUnwalk.Text = "WALKED"
+        btnUnwalk.BackgroundColor3 = Color3.fromRGB(50, 120, 50)
+    end
+end)
+
+btnReset.Activated:Connect(function()
+    btnReset.Text = "RUNNING..."
+    local char = LocalPlayer.Character
+    if char then
+        local humanoid = char:FindFirstChildWhichIsA("Humanoid")
+        if humanoid then
+            humanoid.Health = 0
+        end
+    end
+    task.wait(1)
+    btnReset.Text = "RESET"
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    btnUnwalk.Text = "UNWALK"
+    btnUnwalk.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btnDesync.Text = "DESYNC"
+    btnDesync.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+en
